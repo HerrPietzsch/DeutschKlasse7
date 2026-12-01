@@ -1,8 +1,3 @@
-const options=['Material','Länge','Verschluss'];['Wolle / Baumwolle','24 cm / 18 cm','Druckknopf / Reißverschluss'].forEach(pair=>{const label=document.createElement('label');label.textContent=pair;const select=document.createElement('select');['Kriterium wählen','Verschluss','Material','Länge'].forEach(v=>select.add(new Option(v,v)));label.append(select);document.querySelector('#pairs').append(label)});
-document.querySelector('#check').onclick=()=>{const fields=[...document.querySelectorAll('#pairs select')];const misses=fields.flatMap((f,i)=>f.value===options[i]?[]:[i+1]);document.querySelector('#feedback').textContent=misses.length?'Prüfe noch einmal Paar '+misses.join(', ')+'.':'Alle drei Kriterien passen.'};
-for(let i=1;i<=4;i++){const tr=document.querySelector('#plan').insertRow();['Kriterium','Wiese','Welle'].forEach(key=>{const inp=document.createElement('input');inp.dataset.save=key+i;inp.setAttribute('aria-label',key+' Zeile '+i);tr.insertCell().append(inp)})}
-document.querySelectorAll('[data-save]').forEach(field=>{const key='de7-plan-021226-'+field.dataset.save;try{field.value=localStorage.getItem(key)||''}catch{}field.oninput=()=>{try{localStorage.setItem(key,field.value)}catch{}}});
-
 const slides=[...document.querySelectorAll('.slide')];
 const controls=document.querySelector('#controls'),start=document.querySelector('#present');
 let index=0,active=false,usedFullscreen=false;
