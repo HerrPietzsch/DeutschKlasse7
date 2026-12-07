@@ -61,7 +61,7 @@ document.querySelector('#back-material').onclick=()=>material.close();
     '<header class="tool-panel-head"><strong data-panel-title></strong><button type="button" data-tool-close aria-label="Werkzeug schließen">×</button></header>' +
     '<section class="tool-panel-content" data-tool-content="clock" hidden><output class="toolbox-clock" data-live-clock>--:--:--</output><p>Aktuelle Uhrzeit</p></section>' +
     '<section class="tool-panel-content" data-tool-content="timer" hidden><div class="toolbox-row"><label for="toolTimerMinutes">Minuten</label><input id="toolTimerMinutes" data-timer-minutes type="number" min="1" max="120" value="5"></div><output class="toolbox-timer" data-timer-display>05:00</output><div class="toolbox-row"><button type="button" data-timer-start>Start</button><button type="button" data-timer-pause>Pause</button><button type="button" data-timer-reset>Zurücksetzen</button></div></section>' +
-    '<section class="tool-panel-content" data-tool-content="wheel" hidden><label for="toolWheelNames">Namenliste · ein Name pro Zeile</label><textarea id="toolWheelNames" data-wheel-names rows="4" placeholder="Namen hier eintragen"></textarea><div class="wheel-wrap"><canvas data-wheel-canvas width="300" height="300" aria-label="Glücksrad"></canvas><span class="wheel-pointer" aria-hidden="true">▼</span></div><button type="button" data-wheel-spin>Glücksrad drehen</button><output class="wheel-result" data-wheel-result aria-live="polite"></output><small>Zum Start und beim Ergebnis erklingt ein kurzer, Klick.</small></section>';
+    '<section class="tool-panel-content" data-tool-content="wheel" hidden><label for="toolWheelNames">Namenliste · ein Name pro Zeile</label><textarea id="toolWheelNames" data-wheel-names rows="4" placeholder="Namen hier eintragen"></textarea><div class="wheel-wrap"><canvas data-wheel-canvas width="300" height="300" aria-label="Glücksrad"></canvas><span class="wheel-pointer" aria-hidden="true">▼</span></div><button type="button" data-wheel-spin>Glücksrad drehen</button><output class="wheel-result" data-wheel-result aria-live="polite"></output><small>Zum Start und beim Ergebnis erklingt ein kurzer Klick.</small></section>';
   const groupView = document.createElement("section");
   groupView.className = "tool-panel-content";
   groupView.dataset.toolContent = "groups";
@@ -78,17 +78,7 @@ document.querySelector('#back-material').onclick=()=>material.close();
     </div>
     <div class="group-results" aria-live="polite"></div>`;
   panel.append(groupView);
-  const groupStyle = document.createElement("style");
-  groupStyle.textContent = `
-    .presentation-tool-panel[data-open-tool="groups"]{width:min(1000px,calc(100vw - 32px))}
-    .group-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;margin-top:14px}
-    .group-results article{padding:12px 16px;border-radius:12px;background:#d9efe6;overflow-wrap:anywhere;font:600 1.2rem/1.5 system-ui}
-    .group-results article:nth-child(even){background:#ffedb6}
-    .group-results h3{font-size:1.2rem;margin:0 0 .45rem}
-    .presentation-tool-panel summary{cursor:pointer;font-weight:bold}
-    @media(max-width:990px){#controls{gap:4px;flex-wrap:wrap}#controls .tool-launch{padding:.4rem}.presenting #slides{padding-bottom:7rem}}
-  `;
-  document.head.append(groupStyle);
+
   document.body.append(panel);
   const panelTitle = panel.querySelector("[data-panel-title]");
   const panelContents = Array.from(panel.querySelectorAll("[data-tool-content]"));
@@ -116,7 +106,7 @@ document.querySelector('#back-material').onclick=()=>material.close();
     { name:"timer", label:"Timer", icon:"⏱" },
     { name:"notes", label:"Notizen", icon:"✎" },
     { name:"wheel", label:"Glücksrad", icon:"◉" },
-    { name:"groups", label:"Gruppen", icon:"▦" }
+    { name:"groups", label:"Gruppengenerator", icon:"▦" }
   ];
   const exitButton = controls.querySelector("#exit");
   if (exitButton) { exitButton.textContent = "Beenden"; exitButton.setAttribute("aria-label", "Präsentation beenden"); }
@@ -124,6 +114,7 @@ document.querySelector('#back-material').onclick=()=>material.close();
     const button = document.createElement("button");
     button.type = "button";
     button.className = "tool-launch";
+    button.dataset.tool = spec.name;
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-label", spec.label);
     button.title = spec.label;
@@ -216,7 +207,7 @@ document.querySelector('#back-material').onclick=()=>material.close();
   const ctx = canvas.getContext("2d");
   const result = panel.querySelector("[data-wheel-result]");
   const spinButton = panel.querySelector("[data-wheel-spin]");
-  const palette = ["#ffce00","#111111","#2bb9c2","#e9a23b","#7c62a3","#e66b6b","#5b8c5a","#4b78a8"];
+  const palette = ["#ffda82","#ffaf94","#a7dfc9","#a7cdfa","#dcc4ff"];
   let wheelAngle = 0;
   let wheelBusy = false;
   try { namesField.value = localStorage.getItem("deutsch7-rad") || ""; } catch (error) {}
