@@ -61,7 +61,7 @@ document.querySelector('#back-material').onclick=()=>material.close();
     '<header class="tool-panel-head"><strong data-panel-title></strong><button type="button" data-tool-close aria-label="Werkzeug schließen">×</button></header>' +
     '<section class="tool-panel-content" data-tool-content="clock" hidden><output class="toolbox-clock" data-live-clock>--:--:--</output><p>Aktuelle Uhrzeit</p></section>' +
     '<section class="tool-panel-content" data-tool-content="timer" hidden><div class="toolbox-row"><label for="toolTimerMinutes">Minuten</label><input id="toolTimerMinutes" data-timer-minutes type="number" min="1" max="120" value="5"></div><output class="toolbox-timer" data-timer-display>05:00</output><div class="toolbox-row"><button type="button" data-timer-start>Start</button><button type="button" data-timer-pause>Pause</button><button type="button" data-timer-reset>Zurücksetzen</button></div></section>' +
-    '<section class="tool-panel-content" data-tool-content="wheel" hidden><label for="toolWheelNames">Namenliste · ein Name pro Zeile</label><textarea id="toolWheelNames" data-wheel-names rows="4" placeholder="Namen hier eintragen"></textarea><div class="wheel-wrap"><canvas data-wheel-canvas width="300" height="300" aria-label="Glücksrad"></canvas><span class="wheel-pointer" aria-hidden="true">▼</span></div><button type="button" data-wheel-spin>Glücksrad drehen</button><output class="wheel-result" data-wheel-result aria-live="polite"></output><small>Zum Start und beim Ergebnis erklingt ein kurzer Klick.</small></section>';
+    '<section class="tool-panel-content" data-tool-content="wheel" hidden><label for="toolWheelNames">Namenliste · ein Name pro Zeile</label><textarea id="toolWheelNames" data-wheel-names rows="4" placeholder="Namen hier eintragen"></textarea><div class="wheel-wrap"><canvas data-wheel-canvas width="600" height="600" aria-label="Glücksrad"></canvas><span class="wheel-pointer" aria-hidden="true">▼</span></div><button type="button" data-wheel-spin>Glücksrad drehen</button><output class="wheel-result" data-wheel-result aria-live="polite"></output><small>Zum Start und beim Ergebnis erklingt ein kurzer Klick.</small></section>';
   const groupView = document.createElement("section");
   groupView.className = "tool-panel-content";
   groupView.dataset.toolContent = "groups";
@@ -74,11 +74,27 @@ document.querySelector('#back-material').onclick=()=>material.close();
     <div class="toolbox-row">
       <label for="groupCount">Anzahl der Gruppen</label>
       <input id="groupCount" type="number" min="2" max="20" value="4" required>
+      <button type="button" data-save-group-names>Namenliste speichern</button>
       <button type="button" data-generate>Gruppen bilden</button>
     </div>
+    <p class="group-save-status" data-group-save-status aria-live="polite"></p>
     <div class="group-results" aria-live="polite"></div>`;
   panel.append(groupView);
 
+  const toolStyle = document.createElement("style");
+  toolStyle.textContent = `
+    .presentation-tool-panel[data-open-tool="wheel"]{width:min(900px,calc(100vw - 32px))}
+    .presentation-tool-panel[data-open-tool="groups"]{width:min(1000px,calc(100vw - 32px))}
+    .wheel-wrap{position:relative;width:min(600px,78vw);margin:18px auto}
+    .wheel-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%}
+    .wheel-pointer{position:absolute;z-index:1;top:-10px;left:50%;transform:translateX(-50%);font-size:clamp(28px,4vw,48px);line-height:1;color:#111;filter:drop-shadow(0 2px 2px #fff)}
+    .group-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;margin-top:14px}
+    .group-results article{padding:12px 16px;border-radius:12px;background:#d9efe6;overflow-wrap:anywhere;font:600 1.2rem/1.5 system-ui}
+    .group-results article:nth-child(even){background:#ffedb6}
+    .group-results h3{font-size:1.2rem;margin:0 0 .45rem}
+    .group-save-status{min-height:1.4em;font-weight:700;color:#236747}
+  `;
+  document.head.append(toolStyle);
   document.body.append(panel);
   const panelTitle = panel.querySelector("[data-panel-title]");
   const panelContents = Array.from(panel.querySelectorAll("[data-tool-content]"));
@@ -164,6 +180,11 @@ document.querySelector('#back-material').onclick=()=>material.close();
   const groupNames = groupView.querySelector("#groupNames");
   const countInput = groupView.querySelector("#groupCount");
   const results = groupView.querySelector(".group-results");
+  const saveStatus = groupView.querySelector("[data-group-save-status]");
+  groupView.querySelector("[data-save-group-names]").addEventListener("click", () => {
+    try { localStorage.setItem("deutsch7-rad", groupNames.value); saveStatus.textContent = "Namenliste wurde gespeichert."; }
+    catch (error) { saveStatus.textContent = "Speichern ist in diesem Browser nicht verfügbar."; }
+  });
   const editor = groupView.querySelector("details");
   groupNames.addEventListener("input", () => {
     namesField.value = groupNames.value;
@@ -214,24 +235,24 @@ document.querySelector('#back-material').onclick=()=>material.close();
   const wheelNames = () => namesField.value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
   const drawWheel = () => {
     const list = wheelNames();
-    ctx.clearRect(0,0,300,300);
+    ctx.clearRect(0,0,600,600);
     if (!list.length) {
-      ctx.beginPath(); ctx.arc(150,150,144,0,Math.PI*2); ctx.fillStyle="#eee"; ctx.fill();
-      ctx.fillStyle="#111"; ctx.font="800 18px Montserrat, sans-serif"; ctx.textAlign="center"; ctx.fillText("Namen eintragen",150,156); return;
+      ctx.beginPath(); ctx.arc(300,300,288,0,Math.PI*2); ctx.fillStyle="#eee"; ctx.fill();
+      ctx.fillStyle="#111"; ctx.font="800 18px Montserrat, sans-serif"; ctx.textAlign="center"; ctx.fillText("Namen eintragen",300,312); return;
     }
     const arc = Math.PI*2/list.length;
     list.forEach((name,index) => {
       const start = -Math.PI/2 + index*arc;
-      ctx.beginPath(); ctx.moveTo(150,150); ctx.arc(150,150,144,start,start+arc); ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(300,300); ctx.arc(300,300,288,start,start+arc); ctx.closePath();
       ctx.fillStyle = palette[index%palette.length]; ctx.fill();
       ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
-      ctx.save(); ctx.translate(150,150); ctx.rotate(start+arc/2);
+      ctx.save(); ctx.translate(300,300); ctx.rotate(start+arc/2);
       ctx.textAlign="right"; ctx.textBaseline="middle";
       ctx.fillStyle = palette[index%palette.length]==="#111111" ? "#fff" : "#111";
-      ctx.font = "800 " + Math.max(9,Math.min(15,150/list.length)) + "px Montserrat, sans-serif";
-      ctx.fillText(name.slice(0,20),130,0); ctx.restore();
+      ctx.font = "800 " + Math.max(18,Math.min(30,300/list.length)) + "px Montserrat, sans-serif";
+      ctx.fillText(name.slice(0,20),260,0); ctx.restore();
     });
-    ctx.beginPath(); ctx.arc(150,150,19,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill(); ctx.strokeStyle="#111"; ctx.lineWidth=3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(300,300,38,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill(); ctx.strokeStyle="#111"; ctx.lineWidth=3; ctx.stroke();
   };
   namesField.addEventListener("input", () => {
     try { localStorage.setItem("deutsch7-rad", namesField.value); } catch (error) {}
