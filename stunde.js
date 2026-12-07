@@ -62,6 +62,33 @@ document.querySelector('#back-material').onclick=()=>material.close();
     '<section class="tool-panel-content" data-tool-content="clock" hidden><output class="toolbox-clock" data-live-clock>--:--:--</output><p>Aktuelle Uhrzeit</p></section>' +
     '<section class="tool-panel-content" data-tool-content="timer" hidden><div class="toolbox-row"><label for="toolTimerMinutes">Minuten</label><input id="toolTimerMinutes" data-timer-minutes type="number" min="1" max="120" value="5"></div><output class="toolbox-timer" data-timer-display>05:00</output><div class="toolbox-row"><button type="button" data-timer-start>Start</button><button type="button" data-timer-pause>Pause</button><button type="button" data-timer-reset>Zurücksetzen</button></div></section>' +
     '<section class="tool-panel-content" data-tool-content="wheel" hidden><label for="toolWheelNames">Namenliste · ein Name pro Zeile</label><textarea id="toolWheelNames" data-wheel-names rows="4" placeholder="Namen hier eintragen"></textarea><div class="wheel-wrap"><canvas data-wheel-canvas width="300" height="300" aria-label="Glücksrad"></canvas><span class="wheel-pointer" aria-hidden="true">▼</span></div><button type="button" data-wheel-spin>Glücksrad drehen</button><output class="wheel-result" data-wheel-result aria-live="polite"></output><small>Zum Start und beim Ergebnis erklingt ein kurzer, Klick.</small></section>';
+  const groupView = document.createElement("section");
+  groupView.className = "tool-panel-content";
+  groupView.dataset.toolContent = "groups";
+  groupView.hidden = true;
+  groupView.innerHTML = `
+    <details open><summary>Namenliste</summary>
+      <label for="groupNames">Ein Name pro Zeile</label>
+      <textarea id="groupNames" rows="4"></textarea>
+    </details>
+    <div class="toolbox-row">
+      <label for="groupCount">Anzahl der Gruppen</label>
+      <input id="groupCount" type="number" min="2" max="20" value="4" required>
+      <button type="button" data-generate>Gruppen bilden</button>
+    </div>
+    <div class="group-results" aria-live="polite"></div>`;
+  panel.append(groupView);
+  const groupStyle = document.createElement("style");
+  groupStyle.textContent = `
+    .presentation-tool-panel[data-open-tool="groups"]{width:min(1000px,calc(100vw - 32px))}
+    .group-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;margin-top:14px}
+    .group-results article{padding:12px 16px;border-radius:12px;background:#d9efe6;overflow-wrap:anywhere;font:600 1.2rem/1.5 system-ui}
+    .group-results article:nth-child(even){background:#ffedb6}
+    .group-results h3{font-size:1.2rem;margin:0 0 .45rem}
+    .presentation-tool-panel summary{cursor:pointer;font-weight:bold}
+    @media(max-width:990px){#controls{gap:4px;flex-wrap:wrap}#controls .tool-launch{padding:.4rem}.presenting #slides{padding-bottom:7rem}}
+  `;
+  document.head.append(groupStyle);
   document.body.append(panel);
   const panelTitle = panel.querySelector("[data-panel-title]");
   const panelContents = Array.from(panel.querySelectorAll("[data-tool-content]"));
@@ -74,7 +101,11 @@ document.querySelector('#back-material').onclick=()=>material.close();
     if (!panel.hidden && panel.dataset.openTool === name) { closePanel(); return; }
     panel.hidden = false;
     panel.dataset.openTool = name;
-    panelTitle.textContent = label;
+    panelTitle.textContent = name === "groups" ? "Gruppengenerator" : label;
+    if (name === "groups") {
+      groupNames.value = namesField.value;
+      groupNames.readOnly = wheelBusy;
+    }
     panelContents.forEach(section => { section.hidden = section.dataset.toolContent !== name; });
     toolButtons.forEach(item => item.setAttribute("aria-expanded", String(item === button)));
   };
@@ -84,7 +115,8 @@ document.querySelector('#back-material').onclick=()=>material.close();
     { name:"clock", label:"Uhr", icon:"◷" },
     { name:"timer", label:"Timer", icon:"⏱" },
     { name:"notes", label:"Notizen", icon:"✎" },
-    { name:"wheel", label:"Glücksrad", icon:"◉" }
+    { name:"wheel", label:"Glücksrad", icon:"◉" },
+    { name:"groups", label:"Gruppen", icon:"▦" }
   ];
   const exitButton = controls.querySelector("#exit");
   if (exitButton) { exitButton.textContent = "Beenden"; exitButton.setAttribute("aria-label", "Präsentation beenden"); }
@@ -138,6 +170,48 @@ document.querySelector('#back-material').onclick=()=>material.close();
   paintTimer();
 
   const namesField = panel.querySelector("[data-wheel-names]");
+  const groupNames = groupView.querySelector("#groupNames");
+  const countInput = groupView.querySelector("#groupCount");
+  const results = groupView.querySelector(".group-results");
+  const editor = groupView.querySelector("details");
+  groupNames.addEventListener("input", () => {
+    namesField.value = groupNames.value;
+    namesField.dispatchEvent(new Event("input"));
+  });
+  namesField.addEventListener("input", () => {
+    results.replaceChildren();
+    editor.open = true;
+  });
+  countInput.addEventListener("input", () => results.replaceChildren());
+  groupView.querySelector("[data-generate]").addEventListener("click", () => {
+    if (!countInput.reportValidity()) return;
+    const names = wheelNames();
+    if (names.length < 2) {
+      results.textContent = "Trage mindestens zwei Namen ein.";
+      editor.open = true;
+      return;
+    }
+    const count = Math.min(countInput.valueAsNumber, names.length);
+    countInput.value = count;
+    for (let i = names.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [names[i], names[j]] = [names[j], names[i]];
+    }
+    const cards = Array.from({length: count}, (_, index) => {
+      const card = document.createElement("article");
+      const heading = document.createElement("h3");
+      heading.textContent = "Gruppe " + (index + 1);
+      card.append(heading);
+      return card;
+    });
+    names.forEach((name, index) => {
+      const member = document.createElement("div");
+      member.textContent = name;
+      cards[index % count].append(member);
+    });
+    editor.open = false;
+    results.replaceChildren(...cards);
+  });
   const canvas = panel.querySelector("[data-wheel-canvas]");
   const ctx = canvas.getContext("2d");
   const result = panel.querySelector("[data-wheel-result]");
@@ -184,7 +258,7 @@ document.querySelector('#back-material').onclick=()=>material.close();
     wheelAngle += Math.PI*2*6 + ((targetAngle - (wheelAngle % (Math.PI*2)) + Math.PI*2) % (Math.PI*2));
     canvas.style.transition = "transform 4.2s cubic-bezier(.12,.72,.15,1)";
     canvas.style.transform = "rotate(" + wheelAngle + "rad)";
-    window.setTimeout(() => { result.textContent = "Ausgewählt: " + list[picked]; namesField.disabled = false; wheelBusy = false; playToolTone("winner"); }, 4300);
+    window.setTimeout(() => { result.textContent = "Ausgewählt: " + list[picked]; groupNames.readOnly = false; namesField.disabled = false; wheelBusy = false; playToolTone("winner"); }, 4300);
   });
 
 
